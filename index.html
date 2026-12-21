@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Для тебя</title>
+<meta name="claude:search" content="Личная страница с предложением руки и сердца в виде лунной ночи. Нужно по одной зажечь шесть звёзд, светящаяся нить рисует сердце, затем появляется главный вопрос и летят фонарики.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Marck+Script&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#060822;--ink:#fbf6ff;--soft:#c3bfe6;--gold:#ffdca8;--rose:#ff9dbb;color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:linear-gradient(#060822,#171a4a 50%,#4a2b63 80%,#a4567a) fixed var(--deep);color:var(--ink);font:500 1.35rem/1.45 "Cormorant Garamond",Georgia,serif;text-align:center;overflow-x:hidden}
+canvas,.hills{position:fixed;left:0;width:100%;pointer-events:none}
+canvas{top:0;height:100%}
+.hills{bottom:0;height:18vh}
+main{position:relative;min-height:100%;max-width:30rem;margin:auto;padding:1.2rem 1.4rem 3rem;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1rem}
+h1{font:400 2.7rem/1.15 "Marck Script",cursive;text-shadow:0 0 24px #ff9dbb99}
+svg.sky{width:100%;max-height:50vh;overflow:visible}
+.seg{fill:none;stroke:url(#g);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset 1.4s ease}
+.seg.on{stroke-dashoffset:0}
+#fill{fill:url(#r);opacity:0;transition:opacity 2.5s 1s;transform-origin:150px 150px}
+.done #fill{opacity:1;animation:beat 1.6s 2s infinite}
+@keyframes beat{10%,30%{transform:scale(1.04)}20%,45%{transform:scale(1)}}
+.star{cursor:pointer;outline:none}
+.star path{fill:var(--soft);transform-box:fill-box;transform-origin:center;transition:fill .6s,transform .6s}
+.star.next path{fill:var(--ink);animation:tw 1.5s ease-in-out infinite}
+.star.on path{fill:var(--gold);transform:scale(1.5);animation:none;filter:drop-shadow(0 0 6px var(--gold))}
+.star:focus-visible circle{stroke:var(--ink);stroke-dasharray:3}
+@keyframes tw{50%{transform:scale(1.9) rotate(45deg)}}
+#text{min-height:6em;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 10px #000a}
+.in{animation:in 1.2s ease}
+@keyframes in{from{opacity:0;filter:blur(8px)}}
+button{font:inherit;border:0;cursor:pointer;border-radius:3rem}
+#yes{font-size:1.8rem;padding:.6rem 4rem;color:#3a1638;background:linear-gradient(120deg,var(--gold),var(--rose));box-shadow:0 0 32px #ff9dbbaa}
+#hug{background:none;color:var(--ink);text-decoration:underline;font-size:1.1rem;margin-top:.6rem}
+[hidden]{display:none!important}
+body{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#tip{position:fixed;bottom:calc(.5rem + env(safe-area-inset-bottom,0px));left:1rem;right:1rem;font-size:1rem;opacity:.75;pointer-events:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg class="hills" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#2a1842" d="M0 55Q90 0 190 50T400 30V100H0Z"/><path fill="#100b26" d="M0 80Q110 40 220 78T400 62V100H0Z"/></svg>
+<canvas id="c" aria-hidden="true"></canvas>
+<p id="tip">Тут всё можно трогать: небо, луну, светлячков и холмы</p>
+<main>
+<h1 id="title">Варька, это всё для тебя!</h1>
+<svg class="sky" id="sky" viewBox="0 0 300 270" aria-label="Звёздное небо">
+<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="270"><stop stop-color="#ffdca8"/><stop offset="1" stop-color="#ff9dbb"/></linearGradient><radialGradient id="r"><stop stop-color="#ff9dbb" stop-opacity=".55"/><stop offset="1" stop-color="#ff9dbb" stop-opacity=".08"/></radialGradient></defs>
+<path id="fill"/>
+</svg>
+<p id="text" aria-live="polite">Я спрятал на этом небе то, что так хочу тебе сказать! Скорее коснись мерцающей звезды!</p>
+<div id="actions" hidden><button id="yes">Да</button><br><button id="hug">Сначала обними меня</button></div>
+</main>
+<script>
+const words=[
+"С тобой мне не нужно казаться лучше, чем я есть. Но ради тебя так хочется им становиться!",
+"Мне дороги не только наши праздники, но и самые обычные дни, когда ты просто рядом! Это же счастье!",
+"Когда случается что-то хорошее, первой мне хочется рассказать это тебе! Только тебе!",
+"Я не обещаю, что всегда будет легко. Обещаю, что никогда не оставлю тебя одну, когда будет трудно!",
+"Я хочу беречь твой смех, твой покой и все-все твои мечты!",
+"Я долго думал, как назвать то место, где мне хорошо. Всё просто: это там, где ты!"];
+const pts=[[150,75],[270,105],[220,192],[150,250],[80,192],[30,105]];
+const curves=['C180 20 270 30 270 105','C270 140 250 166 220 192','C195 214 168 232 150 250','C132 232 105 214 80 192','C50 166 30 140 30 105','C30 30 120 20 150 75'];
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const el=(tag,a)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);$('sky').append(e);return e};
+const say=(id,t)=>{const e=$(id);e.classList.remove('in');void e.offsetWidth;e.textContent=t;e.classList.add('in')};
+$('fill').setAttribute('d','M150 75'+curves.join(''));
+const segs=curves.map((d,i)=>el('path',{class:'seg',pathLength:100,d:`M${pts[i]}${d}`}));
+let n=0;
+const stars=pts.map(([x,y],i)=>{
+  const g=el('g',{class:'star',tabindex:0,role:'button','aria-label':'Звезда '+(i+1)});
+  g.innerHTML=`<circle cx="${x}" cy="${y}" r="22" fill="transparent"/><path d="M${x} ${y-9}Q${x} ${y} ${x+9} ${y}Q${x} ${y} ${x} ${y+9}Q${x} ${y} ${x-9} ${y}Q${x} ${y} ${x} ${y-9}Z"/>`;
+  g.onclick=()=>light(i);
+  g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();light(i)}};
+  return g});
+stars[0].classList.add('next');
+function light(i){
+  if(i!==n)return;
+  stars[i].classList.replace('next','on');
+  if(i)segs[i-1].classList.add('on');
+  say('text',words[n++]);
+  if(n<6){stars[n].classList.add('next');return}
+  segs[5].classList.add('on');$('sky').classList.add('done');
+  setTimeout(()=>{
+    say('title','Варька, ты выйдешь за меня?!');
+    say('text','Я так хочу прожить всю эту жизнь с тобой! Стань моей женой! Я люблю тебя! Твой Захар.');
+    $('actions').hidden=false},6000);
+}
+$('hug').onclick=()=>say('text','Обнимаю! Крепко-крепко и столько, сколько нужно! Я подожду.');
+let yes=false;
+$('yes').onclick=()=>{
+  yes=true;$('actions').hidden=true;
+  say('title','ОНА СКАЗАЛА «ДА»!!!');
+  say('text',new Date().toLocaleString('ru-RU',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})+'. С этой минуты начинается наша семья! Я самый счастливый человек на свете! Люблю тебя!');
+};
+
+const c=$('c'),x=c.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,R=Math.random;
+let W,H,bg=[],lamps=[],shot=null;
+function size(){W=c.width=innerWidth;H=c.height=innerHeight;bg=Array.from({length:220},()=>({x:R()*W,y:R()*H*.85,r:R()*1.3+.2,p:R()*7}))}
+function glow(X,Y,r,col){const g=x.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,col);g.addColorStop(1,'transparent');x.fillStyle=g;x.fillRect(X-r,Y-r,r*2,r*2)}
+function frame(t){
+  x.clearRect(0,0,W,H);
+  glow(W*.15,H*.3,W*.6,'#6a4fd033');glow(W*.9,H*.6,W*.6,'#ff6f9f26');
+  glow(W-52,58,90,'#ffe9c455');x.fillStyle='#fff1d6';x.beginPath();x.arc(W-52,58,20,0,7);x.fill();
+  for(const s of bg){x.globalAlpha=calm?.8:.55+.45*Math.sin(t/700+s.p);x.fillStyle='#fff';x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill()}
+  x.globalAlpha=1;
+  if(!calm){
+    if(!shot&&R()<.005)shot={x:R()*W,y:R()*H*.3,l:1};
+    if(shot){const g=x.createLinearGradient(shot.x,shot.y,shot.x-90,shot.y-45);g.addColorStop(0,`rgba(255,255,255,${shot.l})`);g.addColorStop(1,'transparent');x.strokeStyle=g;x.lineWidth=2;x.beginPath();x.moveTo(shot.x,shot.y);x.lineTo(shot.x-90,shot.y-45);x.stroke();shot.x+=9;shot.y+=4.5;shot.l-=.018;if(shot.l<0)shot=null}
+    if(yes&&lamps.length<40&&R()<.12)lamps.push({x:R()*W,y:H+30,s:R()*.8+.5,p:R()*7});
+  }
+  for(const l of lamps){l.y-=l.s;const X=l.x+Math.sin(t/900+l.p)*14,w=14*l.s;glow(X,l.y,w*3,'#ffb45a66');x.fillStyle='#ffd08a';x.beginPath();x.roundRect?.(X-w/2,l.y-w*.7,w,w*1.4,w*.4);x.fill()}
+  lamps=lamps.filter(l=>l.y>-40);
+  for(const f of flowers){f.g=Math.min(1,f.g+.03);const top=f.y-28*f.g;x.strokeStyle='#8fd6a8';x.lineWidth=2;x.beginPath();x.moveTo(f.x,f.y);x.lineTo(f.x,top);x.stroke();x.fillStyle=f.c;for(let i=0;i<5;i++){const a=i*1.257+Math.sin(t/900+f.x)*.2;x.beginPath();x.arc(f.x+Math.cos(a)*6*f.g,top+Math.sin(a)*6*f.g,4.5*f.g,0,7);x.fill()}glow(f.x,top,9,'#fff3b0')}
+  for(const f of flies){f.vx+=(R()-.5)*.15;f.vy+=(R()-.5)*.15;f.vx*=.97;f.vy*=.97;f.x=(f.x+f.vx+W)%W;f.y=Math.max(H*.35,Math.min(H-10,f.y+f.vy));glow(f.x,f.y,11,'#eaff9acc')}
+  for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.vy+=.04;b.l-=.018;x.globalAlpha=Math.max(0,b.l);x.fillStyle=b.c;x.font=b.s+'px serif';x.fillText(b.ch,b.x,b.y)}
+  x.globalAlpha=1;bits=bits.filter(b=>b.l>0).slice(-300);
+  requestAnimationFrame(frame);
+}
+const cols=['#ffdca8','#ff9dbb','#b9c8ff','#ffffff'],pick=a=>a[Math.floor(R()*a.length)];
+const moonSays=['Луна всё видела и никому не расскажет','Луна считает, что вы красивая пара','Луна просит не останавливаться','Луна тоже немного волнуется'];
+let bits=[],flowers=[],flies=Array.from({length:14},()=>({x:R()*innerWidth,y:innerHeight*(.5+R()*.45),vx:0,vy:0})),ac,m=0,k=0,tipT;
+function burst(X,Y,count){for(let i=0;i<count;i++){const a=R()*7,v=R()*3+.5;bits.push({x:X,y:Y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1,l:1,c:pick(cols),s:10+R()*14,ch:pick(['♥','✦','·','✧'])})}}
+function chime(){ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),n0=ac.currentTime;o.frequency.value=[523,587,659,784,880,1047][k++%6];g.gain.setValueAtTime(.08,n0);g.gain.exponentialRampToValueAtTime(.001,n0+1.2);o.connect(g).connect(ac.destination);o.start();o.stop(n0+1.2)}
+addEventListener('pointerdown',e=>{const X=e.clientX,Y=e.clientY;chime();navigator.vibrate?.(15);burst(X,Y,14);
+  for(const f of flies){const dx=f.x-X,dy=f.y-Y,d=Math.hypot(dx,dy)||1;if(d<150){f.vx+=dx/d*7;f.vy+=dy/d*7}}
+  if(Math.hypot(X-(W-52),Y-58)<45){$('tip').textContent=moonSays[m++%moonSays.length];burst(W-52,58,30);clearTimeout(tipT);tipT=setTimeout(()=>$('tip').textContent='',4000)}
+  else if(Y>H*.84&&!e.target.closest('button')){flowers.push({x:X,y:Y+14,g:0,c:pick(cols)});if(flowers.length>60)flowers.shift()}});
+const trail=(X,Y)=>{if(R()<.5)burst(X,Y,1)};
+addEventListener('touchmove',e=>trail(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&e.buttons)trail(e.clientX,e.clientY)});
+addEventListener('pointerup',()=>ac?.resume());
+addEventListener('resize',size);size();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
